@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光學（反射・折射・透鏡成像與色散）｜學生互動實驗室 × 排序遊戲 × 填圖錯題診斷</title>
+  <style>
+    :root {
+      --bg:#0b1120; --card:rgba(18,26,42,0.95); --text:#f8fafc; --muted:#94a3b8;
+      --blue:#38bdf8; --green:#4ade80; --pink:#f472b6; --teal:#2dd4bf; --amber:#facc15; --red:#ff3b5c;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif; background:radial-gradient(circle at 50% 0%,#172554 0%,#0b1120 68%); color:var(--text); min-height:100vh; padding-bottom:40px; }
+    header { background:rgba(10,15,28,0.96); border-bottom:1px solid rgba(255,255,255,0.12); padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header h1 { font-size:1.15rem; color:#fff; }
+    header p { font-size:0.76rem; color:var(--muted); }
+    .bar { background:rgba(15,23,42,0.94); border-bottom:1px solid rgba(255,255,255,0.1); padding:9px 18px; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; }
+    .mode-switch { display:inline-flex; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px; gap:4px; flex-wrap:wrap; }
+    .mode-btn { border:none; background:transparent; color:var(--muted); padding:7px 15px; border-radius:999px; font-size:0.86rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .mode-btn.act-exp { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .mode-btn.act-ord { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .mode-btn.act-lbl { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .student-bar { display:inline-flex; gap:6px; align-items:center; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:999px; padding:4px 10px; }
+    .student-bar input { background:transparent; border:none; color:#fff; outline:none; font-size:0.84rem; font-weight:700; }
+    .wrap { max-width:980px; margin:18px auto; padding:0 16px; }
+    .panel { display:none; background:var(--card); border:1px solid rgba(255,255,255,0.14); border-radius:18px; padding:20px 22px; box-shadow:0 18px 50px rgba(0,0,0,0.6); }
+    .panel.active { display:block; }
+    .btn { display:inline-flex; align-items:center; gap:5px; padding:8px 14px; border-radius:9px; border:none; font-size:0.84rem; font-weight:700; cursor:pointer; font-family:inherit; }
+    .btn.primary { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; }
+    .btn.green { background:linear-gradient(135deg,#22c55e,#16a34a); color:#052e16; }
+    .btn.pink { background:linear-gradient(135deg,#f472b6,#ec4899); color:#2b0518; }
+    .btn.teal { background:linear-gradient(135deg,#2dd4bf,#0d9488); color:#042f2e; }
+    .btn.outline { background:rgba(255,255,255,0.08); color:#f8fafc; border:1px solid rgba(255,255,255,0.18); }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; justify-content:center; }
+    .grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:12px 0; }
+    .trial-box { background:rgba(255,255,255,0.04); border:1px solid rgba(74,222,128,0.35); border-radius:12px; padding:10px; text-align:center; }
+    .trial-box input { width:100%; background:#0b1120; border:1px solid rgba(255,255,255,0.22); border-radius:8px; color:#fff; font-size:1.1rem; font-weight:800; text-align:center; padding:6px; margin-top:6px; }
+    .kpi { background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:10px; text-align:center; }
+    .kpi .k-v { font-size:1.35rem; font-weight:800; margin-top:3px; color:var(--blue); }
+    .slots-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:rgba(10,15,28,0.75); border:1px dashed rgba(244,114,182,0.45); border-radius:12px; padding:12px; margin:10px 0; min-height:78px; }
+    .slot { flex:1 1 115px; min-height:62px; background:rgba(255,255,255,0.04); border:1.5px dashed rgba(148,163,184,0.4); border-radius:10px; padding:6px; text-align:center; cursor:pointer; }
+    .slot.filled { border-style:solid; border-color:var(--pink); background:rgba(236,72,153,0.15); }
+    .slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.2)!important; }
+    .slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.22)!important; }
+    .bank { display:flex; flex-wrap:wrap; gap:8px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:12px; margin:10px 0; }
+    .chip { background:#1e293b; border:1.5px solid rgba(56,189,248,0.5); color:#fff; border-radius:9px; padding:7px 12px; font-size:0.84rem; font-weight:700; cursor:pointer; }
+    .chip:hover { border-color:var(--amber); }
+    .feedback { padding:11px 14px; border-radius:11px; margin:10px 0; font-size:0.86rem; line-height:1.5; display:none; }
+    .feedback.show { display:block; }
+    .feedback.ok { background:rgba(34,197,94,0.16); border:1px solid var(--green); color:#dcfce7; }
+    .feedback.err { background:rgba(239,68,68,0.16); border:1px solid var(--red); color:#fee2e2; }
+    .lbl-card { background:rgba(15,23,42,0.85); border:1px solid rgba(45,212,191,0.3); border-radius:14px; padding:12px; }
+    .lbl-slot { background:rgba(15,23,42,0.92); border:1.8px dashed rgba(45,212,191,0.6); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .lbl-slot.sel { border-style:solid; border-color:var(--amber); box-shadow:0 0 10px rgba(250,204,21,0.4); }
+    .lbl-slot.filled { border-style:solid; border-color:var(--teal); background:rgba(13,148,136,0.22); }
+    .lbl-slot.ok { border-color:var(--green)!important; background:rgba(34,197,94,0.22)!important; }
+    .lbl-slot.err { border-color:var(--red)!important; background:rgba(239,68,68,0.24)!important; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,10,22,0.9); display:none; align-items:center; justify-content:center; z-index:70; padding:16px; }
+    .modal-bg.open { display:flex; }
+    .dash { background:#0f172a; border:1px solid rgba(56,189,248,0.45); border-radius:18px; width:min(98vw,1080px); max-height:92vh; overflow-y:auto; padding:18px 20px; }
+    table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:10px; }
+    th, td { padding:7px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.08); white-space:nowrap; }
+    th { background:rgba(30,41,59,0.9); color:#7dd3fc; }
+    @media (max-width:760px) { .grid-5,.grid-4,.grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1 id="labTitle"></h1><p id="labSub"></p></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn primary" id="openDashBtn" type="button">📊 全班統計與錯題人數看板</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="mode-switch">
+      <button class="mode-btn act-exp" data-mode="exp">📏 實驗五次登錄</button>
+      <button class="mode-btn" data-mode="order">🧠 科學路徑排序遊戲</button>
+      <button class="mode-btn" data-mode="label">🩻 8 格圖解填圖測驗</button>
+    </div>
+    <div class="student-bar">
+      <span>👤</span>
+      <input id="seatInput" style="width:66px;" placeholder="座號" maxlength="10" />
+      <input id="nameInput" style="width:108px;" placeholder="請輸入姓名" maxlength="16" />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- MODE 1: 5-Trial Experiment Logger -->
+    <section class="panel active" id="panel-exp">
+      <h2 id="expTitle" style="color:var(--green);"></h2>
+      <p id="expDesc" style="font-size:0.86rem; color:var(--muted); margin-top:4px;"></p>
+      <div class="grid-5" id="expInputs"></div>
+      <div class="grid-4">
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">五次平均</div><div class="k-v" id="expAvg" style="color:var(--green);">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">標準差 SD</div><div class="k-v" id="expSd">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">第 5 － 第 1 次</div><div class="k-v" id="expDiff">--</div></div>
+        <div class="kpi"><div style="font-size:0.75rem;color:var(--muted);">趨勢判讀</div><div class="k-v" id="expHint" style="font-size:0.86rem;color:var(--amber);">輸入 5 次計算</div></div>
+      </div>
+      <div class="feedback" id="expMsg"></div>
+      <div class="btn-row">
+        <button class="btn green" id="uploadExpBtn" type="button">☁️ 上傳五次數據至全班看板</button>
+        <button class="btn outline" id="fillSampleBtn" type="button">🧪 填入範例數值</button>
+        <button class="btn outline" id="clearExpBtn" type="button">🧹 清空</button>
+      </div>
+    </section>
+
+    <!-- MODE 2: 4-Stage Ordering Game -->
+    <section class="panel" id="panel-order">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 style="color:var(--pink);">🧠 科學流程／路徑排序大挑戰（4 關）</h2>
+        <button class="btn outline" id="ordOpenDashBtn" type="button" style="border-color:var(--pink); color:#fbcfe8;">📊 查看全班正確率</button>
+      </div>
+      <div class="grid-4" id="ordTabs"></div>
+      <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(244,114,182,0.3); border-radius:12px; padding:12px;">
+        <strong id="ordTitle" style="font-size:1rem; color:#fff;"></strong>
+        <p id="ordDesc" style="font-size:0.85rem; color:#cbd5e1; margin-top:4px;"></p>
+        <div id="ordTrap" style="font-size:0.78rem; color:var(--amber); margin-top:4px;"></div>
+      </div>
+      <div class="slots-wrap" id="ordSlots"></div>
+      <div class="bank" id="ordBank"></div>
+      <div class="feedback" id="ordFb"></div>
+      <div class="btn-row">
+        <button class="btn pink" id="ordCheckBtn" type="button">✅ 送出本關排序檢查</button>
+        <button class="btn outline" id="ordClearBtn" type="button">🧹 清空重排</button>
+        <button class="btn green" id="ordNextBtn" type="button" style="display:none;">➡️ 下一關</button>
+        <button class="btn primary" id="ordUploadBtn" type="button" style="display:none;">☁️ 送出 4 關成績至全班看板</button>
+      </div>
+    </section>
+
+    <!-- MODE 3: 8-Blank Labeling Quiz -->
+    <section class="panel" id="panel-label">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2 id="lblMainTitle" style="color:var(--teal);"></h2>
+        <button class="btn outline" id="lblOpenDashBtn" type="button" style="border-color:var(--teal); color:#99f6e4;">🚨 查看各題錯題人數統計</button>
+      </div>
+      <div class="lbl-card" style="margin:12px 0; padding:12px; background:linear-gradient(135deg,#091229,#151435); border:1px solid rgba(56,189,248,0.42);">
+        <div style="font-size:0.86rem; font-weight:700; color:#7dd3fc; margin-bottom:8px; text-align:center;">🔦 光學四大核心光路圖解（反射・折射・凸凹透鏡・視力矯正・三稜鏡色散，請依 ①～⑧ 填圖）</div>
+        <svg viewBox="0 0 880 340" style="width:100%; height:auto; max-height:340px; display:block; margin:0 auto;" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="880" height="340" rx="14" fill="#070e20"/>
+
+          <!-- Panel 1 (Top-Left): Reflection & Plane Mirror (①, ②) -->
+          <rect x="14" y="14" width="276" height="150" rx="12" fill="#0f1e36" stroke="#38bdf8" stroke-width="2"/>
+          <text x="152" y="34" fill="#7dd3fc" font-size="13" font-weight="bold" text-anchor="middle">🪞 反射定律與平面鏡（①・②）</text>
+          <!-- Mirror line -->
+          <line x1="152" y1="48" x2="152" y2="148" stroke="#94a3b8" stroke-width="5"/>
+          <!-- Normal dashed horizontal -->
+          <line x1="62" y1="100" x2="152" y2="100" stroke="#fde047" stroke-width="2" stroke-dasharray="4,3"/>
+          <!-- Incident & Reflected Rays -->
+          <line x1="68" y1="62" x2="152" y2="100" stroke="#facc15" stroke-width="3"/>
+          <line x1="152" y1="100" x2="68" y2="138" stroke="#4ade80" stroke-width="3"/>
+          <!-- Virtual extension behind mirror -->
+          <line x1="152" y1="100" x2="232" y2="62" stroke="#4ade80" stroke-width="2" stroke-dasharray="4,3"/>
+          <circle cx="232" cy="62" r="9" fill="#c084fc" stroke="#fff" stroke-width="1.5"/>
+          <text x="108" y="92" fill="#fef08a" font-size="11" font-weight="bold" text-anchor="middle">① θi＝θr</text>
+          <text x="220" y="110" fill="#e9d5ff" font-size="11.5" font-weight="bold" text-anchor="middle">② 鏡後等大</text>
+          <text x="220" y="128" fill="#cbd5e1" font-size="10.5" text-anchor="middle">左右相反虛像</text>
+
+          <!-- Panel 2 (Bottom-Left): Refraction Air -> Water (③) -->
+          <rect x="14" y="176" width="276" height="150" rx="12" fill="#0b2238" stroke="#2dd4bf" stroke-width="2"/>
+          <text x="152" y="196" fill="#5eead4" font-size="13" font-weight="bold" text-anchor="middle">💧 光的折射：空氣 → 水（③）</text>
+          <!-- Water half -->
+          <rect x="26" y="254" width="252" height="62" rx="6" fill="#0369a1" fill-opacity="0.55"/>
+          <line x1="26" y1="254" x2="278" y2="254" stroke="#38bdf8" stroke-width="2.5"/>
+          <!-- Normal vertical -->
+          <line x1="145" y1="205" x2="145" y2="314" stroke="#fde047" stroke-width="2" stroke-dasharray="4,3"/>
+          <!-- Air ray (wide angle) -> Water ray (bent toward normal) -->
+          <line x1="65" y1="210" x2="145" y2="254" stroke="#facc15" stroke-width="3"/>
+          <line x1="145" y1="254" x2="180" y2="312" stroke="#38bdf8" stroke-width="3.5"/>
+          <text x="64" y="244" fill="#e2e8f0" font-size="11">空氣(快)</text>
+          <text x="64" y="274" fill="#bae6fd" font-size="11">水中(慢)</text>
+          <text x="222" y="286" fill="#fde047" font-size="12" font-weight="bold" text-anchor="middle">③ 偏向法線</text>
+          <text x="222" y="304" fill="#cbd5e1" font-size="10.5" text-anchor="middle">折射角＜入射角</text>
+
+          <!-- Panel 3 (Center): Convex ④ vs Concave ⑤ Lenses -->
+          <rect x="304" y="14" width="286" height="312" rx="12" fill="#131c36" stroke="#c084fc" stroke-width="2"/>
+          <text x="447" y="36" fill="#e9d5ff" font-size="13.5" font-weight="bold" text-anchor="middle">🔍 凸透鏡 ④ vs. 凹透鏡 ⑤ 光路</text>
+
+          <!-- ④ Convex Lens (Top Half) -->
+          <line x1="318" y1="104" x2="576" y2="104" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <path d="M435,54 Q456,104 435,154 Q414,104 435,54 Z" fill="#38bdf8" fill-opacity="0.45" stroke="#7dd3fc" stroke-width="2.5"/>
+          <line x1="324" y1="74" x2="435" y2="74" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="324" y1="134" x2="435" y2="134" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="435" y1="74" x2="532" y2="104" stroke="#4ade80" stroke-width="2.5"/>
+          <line x1="435" y1="134" x2="532" y2="104" stroke="#4ade80" stroke-width="2.5"/>
+          <circle cx="532" cy="104" r="5" fill="#fb7185"/>
+          <text x="532" y="92" fill="#fda4af" font-size="12" font-weight="bold" text-anchor="middle">焦點 F</text>
+          <text x="447" y="172" fill="#7dd3fc" font-size="12" font-weight="bold" text-anchor="middle">④ 中厚邊薄・會聚平行光於焦點</text>
+
+          <line x1="320" y1="186" x2="574" y2="186" stroke="#334155" stroke-width="1.5"/>
+
+          <!-- ⑤ Concave Lens (Bottom Half) -->
+          <line x1="318" y1="252" x2="576" y2="252" stroke="#475569" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <path d="M422,202 L448,202 Q438,252 448,302 L422,302 Q432,252 422,202 Z" fill="#f472b6" fill-opacity="0.45" stroke="#fbcfe8" stroke-width="2.5"/>
+          <line x1="324" y1="224" x2="435" y2="224" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="324" y1="280" x2="435" y2="280" stroke="#facc15" stroke-width="2.5"/>
+          <line x1="435" y1="224" x2="555" y2="198" stroke="#f472b6" stroke-width="2.5"/>
+          <line x1="435" y1="280" x2="555" y2="306" stroke="#f472b6" stroke-width="2.5"/>
+          <line x1="365" y1="252" x2="435" y2="224" stroke="#f472b6" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <line x1="365" y1="252" x2="435" y2="280" stroke="#f472b6" stroke-width="1.5" stroke-dasharray="3,3"/>
+          <text x="447" y="318" fill="#fbcfe8" font-size="12" font-weight="bold" text-anchor="middle">⑤ 中薄邊厚・發散光線(恆縮小正立虛像)</text>
+
+          <!-- Panel 4 (Right): Vision Correction (⑥, ⑦) & Prism Dispersion (⑧) -->
+          <rect x="604" y="14" width="262" height="182" rx="12" fill="#1b1530" stroke="#fbbf24" stroke-width="2"/>
+          <text x="735" y="36" fill="#fde047" font-size="13" font-weight="bold" text-anchor="middle">👓 視力矯正對照（⑥・⑦）</text>
+          <rect x="618" y="48" width="234" height="62" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.8"/>
+          <text x="735" y="70" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">⑥ 遠視／老花（像落視網膜後）</text>
+          <text x="735" y="94" fill="#fde047" font-size="11.5" text-anchor="middle">配戴【凸透鏡】提早會聚！</text>
+          <rect x="618" y="122" width="234" height="62" rx="10" fill="#831843" stroke="#f472b6" stroke-width="1.8"/>
+          <text x="735" y="144" fill="#fff" font-size="12.5" font-weight="bold" text-anchor="middle">⑦ 近視眼（像落視網膜前）</text>
+          <text x="735" y="168" fill="#fde047" font-size="11.5" text-anchor="middle">配戴【凹透鏡】先發散後移！</text>
+
+          <!-- ⑧ Prism Dispersion & RGB -->
+          <rect x="604" y="208" width="262" height="118" rx="12" fill="#0f1d2e" stroke="#f472b6" stroke-width="2"/>
+          <text x="735" y="229" fill="#f9a8d4" font-size="13" font-weight="bold" text-anchor="middle">🌈 ⑧ 三稜鏡色散與 RGB</text>
+          <polygon points="710,242 674,306 746,306" fill="#38bdf8" fill-opacity="0.3" stroke="#bae6fd" stroke-width="2"/>
+          <line x1="618" y1="278" x2="692" y2="274" stroke="#ffffff" stroke-width="4"/>
+          <line x1="728" y1="272" x2="852" y2="256" stroke="#ef4444" stroke-width="3"/>
+          <line x1="728" y1="276" x2="852" y2="274" stroke="#22c55e" stroke-width="3"/>
+          <line x1="728" y1="280" x2="852" y2="294" stroke="#a855f7" stroke-width="3"/>
+          <text x="802" y="250" fill="#fca5a5" font-size="10.5" font-weight="bold">紅(偏折小)</text>
+          <text x="802" y="308" fill="#d8b4fe" font-size="10.5" font-weight="bold">紫(偏折最大)</text>
+          <text x="735" y="320" fill="#fde047" font-size="10.5" text-anchor="middle">光三原色：紅R＋綠G＋藍B＝白光</text>
+        </svg>
+      </div>
+      <div class="grid-2">
+        <div class="lbl-card">
+          <strong id="lblLeftTitle" style="color:#99f6e4; display:block; margin-bottom:10px;"></strong>
+          <div id="lblLeftSlots"></div>
+        </div>
+        <div class="lbl-card">
+          <strong id="lblRightTitle" style="color:#7dd3fc; display:block; margin-bottom:10px;"></strong>
+          <div id="lblRightSlots"></div>
+        </div>
+      </div>
+      <div style="font-size:0.8rem; color:#fde047; margin-top:6px;">🏷️ 名詞牌庫（點選標籤即可依序填入選中空格；點已填空格可收回）：</div>
+      <div class="bank" id="lblBank"></div>
+      <div class="feedback" id="lblFb"></div>
+      <div class="btn-row">
+        <button class="btn teal" id="lblCheckBtn" type="button">✅ 送出 8 格填圖批改</button>
+        <button class="btn primary" id="lblUploadBtn" type="button" style="display:none;">☁️ 送出至全班錯題人數統計</button>
+        <button class="btn outline" id="lblClearBtn" type="button">🧹 清空重填</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Unified Class Dashboard Modal -->
+  <div class="modal-bg" id="dashModal">
+    <div class="dash">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h2 style="font-size:1.15rem;">📊 全班即時統計看板（實驗趨勢 × 路徑正確率 × 填圖錯題人數）</h2>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn outline" id="dashRefreshBtn" type="button">⟳ 同步雲端</button>
+          <button class="btn outline" id="dashDemoBtn" type="button">🧪 預覽 20 人示範數據</button>
+          <button class="btn outline" id="dashCsvBtn" type="button">📥 匯出錯題 CSV</button>
+          <button class="btn outline" id="closeDashBtn" type="button" style="border-color:var(--red); color:#ff7b93;">✕ 關閉</button>
+        </div>
+      </div>
+      <div class="btn-row" style="justify-content:flex-start; margin-bottom:12px;" id="dashTabs">
+        <button class="btn primary" data-dt="label" type="button">🩻 填圖各題錯題人數</button>
+        <button class="btn outline" data-dt="order" type="button">🧠 排序測驗正確率</button>
+        <button class="btn outline" data-dt="exp" type="button">📏 實驗五次趨勢</button>
+      </div>
+      <div id="dashContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNIT_CONFIG = {"unit_id": "ch4-optics-light-lens", "grade": "國中自然科學第三冊（八上理化）", "chapter": "第 4 章 光、影像與顏色｜光的反射・折射・透鏡成像與色散", "title": "光學（反射・折射・透鏡成像與色散）", "subtitle": "科技輔助自主學習四學模式公開授課完整套件", "comic_theme": "光影神射手：面鏡透鏡與色散大解密", "teacher_placeholder": "____________", "class_placeholder": "八年 ____ 班", "online_urls": {"portal": "https://otterlin.github.io/optics-lesson-hub/", "lab": "https://otterlin.github.io/optics-lab/"}, "learning_objectives": ["能運用光的直進性與反射定律（入射角＝反射角、法線垂直鏡面），解釋針孔成像（上下左右顛倒實像）與平面鏡成像（正立等大左右相反虛像）之特性。", "能說明光在不同介質中光速改變造成折射（空氣→水／玻璃偏向法線；水／玻璃→空氣偏離法線），並能判斷實像與虛像之差異。", "能操作凸透鏡成像五組物距實測驗證「物近像遠像變大」，區分凸透鏡（會聚／遠視矯正）與凹透鏡（發散／恆成縮小正立虛像／近視矯正），並理解三稜鏡色散與光三原色（RGB）。"], "misconceptions": [{"myth": "入射角是「入射光線與鏡面之間」的夾角？", "truth": "錯！入射角與反射角都是光線與【法線（垂直於鏡面的假想線）】之間的夾角，千萬不要用與鏡面的夾角計算！"}, {"myth": "把凸透鏡上半部用黑紙遮住一半，紙屏上的像會「只剩下一半」？", "truth": "經典會考大陷阱！像依然是【完整】的，因為物體每一個點發出的光仍會穿過未遮住的下半部透鏡重新會聚，只是成像的【亮度變暗】！"}, {"myth": "近視眼看不清遠處是因為水晶體折光太弱，所以要戴凸透鏡？", "truth": "反了！近視眼是水晶體太厚或眼球過長，使遠物成像落在視網膜【前方】，必須配戴【凹透鏡】先發散光線讓像後移回視網膜上！"}], "four_learning_flow": [{"phase": "學生自學", "minutes": 5, "color": "#0284C7", "title": "光影召集・成像預測定標", "student_action": "閱讀《光影神射手》四格彩漫，預測蠟燭由遠漸近移向凸透鏡時，紙屏位置與像大小的變化並寫下假說。", "teacher_action": "以「筷子插水中看似折斷」與「放大鏡燒紙」現象導入光學探究目標。"}, {"phase": "組內共學", "minutes": 18, "color": "#16A34A", "title": "凸透鏡五組物距成像實測登錄", "student_action": "分組操作光具座（焦距 f=10cm），量測 p=35、30、25、20、15cm 時紙屏清晰像距 q，上傳互動實驗室分析「物近像遠像變大」曲線。", "teacher_action": "巡視指導光源、透鏡與紙屏中心對齊，引導嘗試將蠟燭移入焦點內觀察虛像與半遮透鏡實驗。"}, {"phase": "組間互學", "minutes": 12, "color": "#7C3AED", "title": "光路排序挑戰 × 8 格光學填圖診斷", "student_action": "挑戰 4 關「反射定律／空氣入水折射／凸透鏡成像推移／透鏡陷阱排序」與「8 格光學光路填圖測驗」，依錯題人數跨組釐清。", "teacher_action": "大螢幕投影全班排序正確率與「各題錯題人數統計」，聚焦「半遮透鏡僅變暗」與「近視戴凹透鏡」。"}, {"phase": "教師導學", "minutes": 10, "color": "#D97706", "title": "高錯題收斂・護眼與色彩科技遷移", "student_action": "整理凸凹透鏡口訣與視力矯正對照表，結合 RGB 三原色螢幕與日常護眼習慣完成學習單自評。", "teacher_action": "針對看板紅字高錯題收斂講解，總結實像（可投影紙屏）vs. 虛像（僅能目視）與護眼保健。"}], "observation_dimensions": [{"title": "維度一：自主定標自學", "desc": "學生能結合生活光影現象預測凸透鏡物距與像距變化，設定探究目標。"}, {"title": "維度二：光具座實測與共學", "desc": "小組合作精準量測 5 組物距對應像距並上傳全班數據看板分析趨勢。"}, {"title": "維度三：光路排序與錯題互學", "desc": "能透過排序遊戲與 8 格光學填圖錯題看板，主動破解法線定義、半遮透鏡與視力矯正迷思。"}, {"title": "維度四：護眼與科技素養反思", "desc": "能將透鏡與 RGB 色散原理遷移至日常視力保健、相機對焦與螢幕顯色。"}], "discussion_prompts": ["學生操作凸透鏡光具座從遠於 2F 移至 F 內時，如何從數據與觀察中真正理解「實像 vs. 虛像」的本質差異？", "「8 格光學光路與視力矯正填圖錯題人數看板」揭露了哪些最容易混淆的考點（如法線夾角、近視遠視鏡片）？", "透過實際『用黑卡遮住半片凸透鏡』搭配陷阱排序題，對扭轉「像會少一半」直覺迷思的成效如何？", "本單元的五組物距實測若進一步與手機測光或線上光路模擬器結合，可如何深化差異化自主學習？"], "experiment": {"name": "凸透鏡五組物距對應清晰像距實測（f = 10 cm，單位 cm）", "unit_label": "cm", "instruction": "使用焦距 f = 10 cm 的凸透鏡，依序將光源置於 5 個物距（①p=35cm、②p=30cm、③p=25cm、④p=20cm[=2f]、⑤p=15cm[2f~f間]），移動紙屏找到最清晰倒立實像並登錄像距 q（cm），驗證「物近像遠像變大」！", "sample_values": [14.0, 15.0, 16.7, 20.0, 30.0], "trend_hint": "物距由 35→15 cm 靠近焦點時，像距 q 由 14→30 cm 大幅增加（正差值越大代表「物近像遠」越顯著）！"}, "ordering_stages": [{"id": "Q1", "shortName": "Q1 反射與平面鏡", "title": "關卡 1 / 4｜🪞 光的反射定律與平面鏡成像步驟（6 步）", "desc": "站在平面鏡前為何會看到鏡中另一個等大的自己？請依光線行進與大腦成像邏輯排出 6 步！", "trapNote": "💡 提示：一定要先過入射點畫出垂直鏡面的「法線」，再比較入射角＝反射角！", "answer": ["ray_in", "normal", "angle_eq", "ray_eye", "extend", "v_image"], "cards": [{"id": "ray_in", "label": "💡 物體發出入射光射向鏡面", "sub": "光在均勻空氣中直線前進"}, {"id": "normal", "label": "📐 過入射點畫垂直鏡面法線", "sub": "所有角度皆與法線夾角量測"}, {"id": "angle_eq", "label": "⚖️ 遵守入射角＝反射角", "sub": "三線共平面・分居法線兩側"}, {"id": "ray_eye", "label": "👁️ 反射光線進入觀察者眼中", "sub": "眼睛接收到鏡面反射光束"}, {"id": "extend", "label": "📏 大腦將反射光反向延長", "sub": "於鏡後交會出像的位置"}, {"id": "v_image", "label": "🪞 形成等大正立左右相反虛像", "sub": "物距＝像距，無法投影紙屏"}], "explain": "反射鐵律：入射光 → 畫法線 → 入射角＝反射角 → 反射光入眼 → 反向延長交會於鏡後 → 等大、物距＝像距、左右相反正立虛像！"}, {"id": "Q2", "shortName": "Q2 空氣入水折射", "title": "關卡 2 / 4｜💧 光從空氣斜射入水中的折射判斷流程（5 步）", "desc": "為什麼清澈溪水看起來總是比實際淺？請排出光從空氣進入水中的 5 步折射因果鏈！", "trapNote": "💡 口訣：「快到慢，偏法線；慢到快，離法線！」（光速：真空＞空氣＞水＞玻璃）", "answer": ["air_hit", "draw_norm", "slow_down", "bend_in", "shallow"], "cards": [{"id": "air_hit", "label": "☀️ 光從空氣斜射至水面", "sub": "非垂直入射才會產生偏折"}, {"id": "draw_norm", "label": "📐 過介面入射點繪製法線", "sub": "確認入射角基準線"}, {"id": "slow_down", "label": "🐢 進入水中光速變慢", "sub": "光速：空氣＞水＞玻璃"}, {"id": "bend_in", "label": "↪️ 折射光線偏向法線彎折", "sub": "因此折射角小於入射角"}, {"id": "shallow", "label": "🐟 池底與水中魚看起來變淺", "sub": "反過來看魚射出光偏離法線"}], "explain": "光從光速快（空氣）斜射入光速慢（水／玻璃）會【偏向法線】（折射角＜入射角）；反之從水中魚射向空氣會【偏離法線】，讓池底看起來變淺！"}, {"id": "Q3", "shortName": "Q3 凸透鏡成像推移", "title": "關卡 3 / 4｜🔍 蠟燭由遠漸近移向凸透鏡的成像演變（6 步）", "desc": "將點燃蠟燭從很遠處慢慢推近凸透鏡，成像會如何依序變身？請排出 6 個關鍵區間！", "trapNote": "💡 必背分界點：2F 決定「放大／縮小」，焦點 F 決定「實像／虛像」！", "answer": ["gt2f", "at2f", "bt2f_f", "at_f", "in_f", "screen_no"], "cards": [{"id": "gt2f", "label": "📷 物距＞2F：縮小倒立實像", "sub": "應用：照相機、人眼水晶體"}, {"id": "at2f", "label": "⚖️ 物距＝2F：等大倒立實像", "sub": "像距亦＝2F，放大縮小分界"}, {"id": "bt2f_f", "label": "📽️ 2F＞物距＞F：放大倒立實像", "sub": "應用：投影機（物近像遠像變大）"}, {"id": "at_f", "label": "🔦 物距＝F（焦點）：不成像", "sub": "折射成平行光（手電筒／探照燈）"}, {"id": "in_f", "label": "🔎 物距＜F：放大正立虛像", "sub": "應用：放大鏡（像與物同側）"}, {"id": "screen_no", "label": "👁️ 虛像無法投紙屏僅能目視", "sub": "須由透鏡另一側向內觀察"}], "explain": "凸透鏡黃金口訣：【實像皆倒立、虛像皆正立；物在焦外「物近像遠像變大」，2F 等大、F 不成像、焦內變放大鏡】！"}, {"id": "Q4", "shortName": "Q4 透鏡與色散陷阱", "title": "關卡 4 / 4｜⚠️ 會考魔王陷阱題：正確的光學鐵律清單（5 步＋1 錯誤干擾卡）", "desc": "請選出 5 條完全正確的國中光學核心定律，小心揪出並避開 1 張會考最愛騙人的錯誤干擾卡！", "trapNote": "⚠️ 陷阱注意：牌庫中有 1 張把「半遮透鏡」或「凹透鏡功能」說錯的干擾卡，千萬別放入！", "answer": ["pinhole", "half_cover", "concave_v", "myopia_cc", "prism_rgb"], "cards": [{"id": "pinhole", "label": "📦 針孔成像為上下左右顛倒實像", "sub": "證實光的直進性，孔越小越清晰"}, {"id": "half_cover", "label": "🌗 遮住半片凸透鏡：像完整但變暗", "sub": "所有光線仍可透過另一半會聚！"}, {"id": "concave_v", "label": "🔍 凹透鏡永遠成縮小正立虛像", "sub": "無論物體放哪裡皆同側縮小正立"}, {"id": "myopia_cc", "label": "👓 近視戴凹透鏡、遠視戴凸透鏡", "sub": "近視成像在視網膜前須先發散"}, {"id": "prism_rgb", "label": "🌈 三稜鏡色散：紫光偏折最大", "sub": "光三原色＝紅(R)、綠(G)、藍(B)"}, {"id": "trap_half", "label": "🚫 遮住上半部凸透鏡像會少一半", "sub": "高頻錯誤直覺（干擾卡？）"}], "explain": "🔥 會考冠軍陷阱：遮住半片凸透鏡，成像依然【完整】不會缺一角，只因為進光量減半而【亮度變暗】！"}], "labeling_quiz": {"title": "反射・折射・透鏡光路與視力矯正 8 格解剖填圖測驗", "left_panel_title": "反射・折射與透鏡光路（①～④）", "right_panel_title": "透鏡特性・視力矯正與色散（⑤～⑧）", "class7_prompt": "遠物成像落在視網膜前方（近視眼）須配戴的鏡片 ⑦ ➔", "class8_prompt": "白光經三稜鏡分光且紫光偏折最大的現象與 RGB ⑧ ➔", "items": [{"idx": 0, "num": "①", "id": "normal_ref", "label": "法線與反射定律", "short": "①法線反射", "hint": "垂直鏡面・入射角＝反射角", "group": "光的反射"}, {"idx": 1, "num": "②", "id": "plane_img", "label": "平面鏡正立等大虛像", "short": "②平面鏡虛像", "hint": "物距＝像距・左右相反", "group": "面鏡成像"}, {"idx": 2, "num": "③", "id": "refract_in", "label": "折射偏向法線", "short": "③折射偏法線", "hint": "空氣→水光速變慢偏折", "group": "光的折射"}, {"idx": 3, "num": "④", "id": "convex", "label": "凸透鏡（會聚焦點F）", "short": "④凸透鏡", "hint": "中厚邊薄・平行光聚焦點", "group": "透鏡光路"}, {"idx": 4, "num": "⑤", "id": "concave", "label": "凹透鏡（發散・恆縮小虛像）", "short": "⑤凹透鏡", "hint": "中薄邊厚・恆成縮小正立虛像", "group": "透鏡光路"}, {"idx": 5, "num": "⑥", "id": "hyperopia", "label": "遠視／老花矯正（凸透鏡）", "short": "⑥遠視凸透鏡", "hint": "像落視網膜後・需提前會聚", "group": "視力矯正"}, {"idx": 6, "num": "⑦", "id": "myopia", "label": "近視矯正（凹透鏡）", "short": "⑦近視凹透鏡", "hint": "像落視網膜前・需先發散", "group": "視力矯正"}, {"idx": 7, "num": "⑧", "id": "dispersion", "label": "色散（紫光偏折最大）與RGB", "short": "⑧色散RGB", "hint": "白光分七色・光三原色紅綠藍", "group": "光與顏色"}]}, "worksheet_missions": [{"badge": "MISSION 01｜自學定標", "title": "光影定律前測情報", "comic_dialogue": "「入射光和鏡面夾 30 度，那反射角是 30 度還是 60 度？小心法線陷阱！」", "prompt": "1. 入射光與平面鏡夾角 30°，則入射角為【 ____ 】°、反射角為【 ____ 】°。\n2. 光從空氣斜射入水中，光速變【 快 / 慢 】，折射光會【 偏向 / 偏離 】法線。", "lines": 2, "answer_key": "1. 60°、60°（90°-30°=60°，角度須與法線量測）。　2. 慢、偏向。"}, {"badge": "MISSION 02｜共學實測", "title": "凸透鏡五物距成像實測", "comic_dialogue": "「把焦距 10 cm 的凸透鏡架好！當光源從 35 cm 慢慢靠近到 15 cm，紙屏要往哪邊移？」", "prompt": "登錄 5 組物距對應像距 q（cm）並歸納：物體在焦點外靠近凸透鏡時，像距變【 遠 / 近 】、像的大小變【 大 / 小 】，且實像必為【 正立 / 倒立 】。", "lines": 2, "answer_key": "遠、大、倒立（物近像遠像變大）。"}, {"badge": "MISSION 03｜互學破迷思", "title": "半遮透鏡與視力矯正偵探", "comic_dialogue": "「用黑紙蓋住凸透鏡上半部，紙屏上的蠟燭會斷頭嗎？近視同學的眼鏡是哪種透鏡？」", "prompt": "1. 遮住半片凸透鏡後，紙屏上的像會【 缺一半 / 完整但變暗 】。\n2. 近視眼成像落在視網膜【 前 / 後 】方，須戴【 凸 / 凹 】透鏡；遠視眼須戴【 凸 / 凹 】透鏡。", "lines": 2, "answer_key": "1. 完整但變暗。　2. 前、凹透鏡；凸透鏡。"}, {"badge": "MISSION 04｜素養遷移", "title": "RGB 色彩與日常護眼行動", "comic_dialogue": "「為什麼紅蘋果在綠光照射下看起來會變成黑色？滑手機 30 分鐘為何要看遠處？」", "prompt": "1. 紅蘋果只反射【 ____ 】光，因此在純綠光下會呈現【 ____ 】色；光的三原色為【 __、__、__ 】。\n2. 請從水晶體厚度調節說明為何看遠處能放鬆眼睛，並寫下你的護眼行動：", "lines": 2, "answer_key": "1. 紅、黑；紅(R)、綠(G)、藍(B)。　2. 長時間看近處睫狀肌緊繃使水晶體過厚易造成近視，每 30 分鐘看遠 10 分鐘可讓睫狀肌放鬆。"}], "slides": [{"title": "第 4 章 光學（反射・折射・透鏡與色散）", "subtitle": "國中自然第三冊（八上理化）｜自主學習四學模式", "bullets": ["單元核心：光直進與針孔 × 反射定律 × 折射定律 × 凸凹透鏡成像 × 色散RGB", "四學流程：學生自學 → 組內共學 → 組間互學 → 教師導學", "數位工具：凸透鏡五點實測看板、4 關光路排序、8 格光學填圖錯題統計"], "callout": "🔦 光影神射手出動！用科學光路看透鏡子、相機與彩虹的秘密！"}, {"title": "今日學習目標與自學定標", "subtitle": "先預測光線走向，再用光具座實測數據建立成像規律", "bullets": ["精準運用法線計算入射角與反射角，分辨平面鏡虛像與針孔實像", "以光速快慢判斷空氣、水與玻璃間的光線折射方向", "驗證凸透鏡「物近像遠像變大」，破解半遮透鏡與近視遠視矯正迷思"], "callout": "📝 請在學習單 MISSION 01 完成 30° 入射角與水中折射預測！"}, {"title": "光的直進性與針孔成像", "subtitle": "光在均勻介質中沿直線前進，速度約每秒 30 萬公里", "bullets": ["生活證據：日食、月食、樹蔭影子、皮影戲與針孔成像", "針孔成像特性：形成【上下左右皆顛倒】的【實像】（可投於紙屏！）", "成像大小：物離針孔越近或紙屏離針孔越遠，像越大；孔太大會模糊變亮"], "callout": "📦 必考重點：針孔的形狀（方形／三角形）只要夠小，成像形狀仍取決於「物體」而非針孔！"}, {"title": "光的反射定律與平面鏡成像", "subtitle": "一切角度都要找「法線」量！", "bullets": ["反射定律：入射線、反射線與法線共平面，且【入射角＝反射角】", "單向反射（光滑平面鏡）vs. 漫射（粗糙紙張，依然遵守反射定律！）", "平面鏡成像：正立、等大、左右相反的【虛像】，且【物距＝像距】"], "callout": "⚠️ 必考陷阱：人走向鏡子 1 公尺，人與鏡中「像」的距離會縮短 2 公尺！"}, {"title": "光的折射定律：光速決定彎曲方向", "subtitle": "口訣：「快到慢，偏法線；慢到快，離法線！」", "bullets": ["光速大小：真空 ≈ 空氣（3×10⁸ m/s）＞ 水 ＞ 玻璃", "空氣斜射入水／玻璃：光速變慢 ➔ 折射光【偏向法線】（折射角＜入射角）", "水／玻璃斜射入空氣：光速變快 ➔ 折射光【偏離法線】➔ 池底與水中魚看起來【變淺】！"], "callout": "🐟 漁夫插魚技巧：要瞄準眼睛看到的魚影「更下方」才插得到真魚！"}, {"title": "凸透鏡（會聚）五大成像區間總表", "subtitle": "中間厚、邊緣薄，平行主軸光線會聚於焦點 F", "bullets": ["p ＞ 2F ➔ 縮小倒立實像（照相機、眼睛）｜p ＝ 2F ➔ 等大倒立實像", "2F ＞ p ＞ F ➔ 放大倒立實像（投影機、複式顯微鏡物鏡）", "p ＝ F ➔ 平行光不成像（探照燈）｜p ＜ F ➔ 放大正立虛像（放大鏡）"], "callout": "🔥 必背心法：實像一定倒立且可投影紙屏；虛像一定正立且無法投影紙屏！"}, {"title": "組內共學：凸透鏡五組物距實測登錄", "subtitle": "以焦距 f=10 cm 實測驗證「物近像遠像變大」", "bullets": ["依序於 p=35、30、25、20、15 cm 移動紙屏找最清晰實像並量測像距 q", "輸入互動實驗室上傳全班看板，驗證全班平均曲線（14→15→16.7→20→30 cm）", "加碼實測：用黑卡遮住凸透鏡上半部，親眼見證像仍完整只是變暗！"], "callout": "📏 數據印證：當 p=20 cm (=2f) 時，像距 q 也剛好等於 20 cm (=2f) 且像物等大！"}, {"title": "凹透鏡（發散）與近視／遠視矯正", "subtitle": "中間薄、邊緣厚，無論物體放哪裡永遠是縮小正立虛像！", "bullets": ["凹透鏡：使平行光發散（反向延長交於虛焦點），永遠形成同側【縮小正立虛像】", "近視眼：眼球過長或水晶體太厚 → 遠物成像落在視網膜【前方】→ 戴【凹透鏡】先發散", "遠視／老花眼：眼球過短或水晶體調節弱 → 近物成像落在視網膜【後方】→ 戴【凸透鏡】先會聚"], "callout": "👓 記憶口訣：「近凹（進凹洞）、遠凸（遠方凸起）」一輩子不會背錯！"}, {"title": "組間互學一：4 關光學路徑與陷阱排序", "subtitle": "一次串聯反射、折射、凸透鏡推移與半遮透鏡考點！", "bullets": ["Q1 反射與平面鏡 6 步｜Q2 空氣入水折射 5 步", "Q3 凸透鏡由遠至近成像 6 步｜Q4 光學鐵律陷阱題（避開像少一半！）", "大螢幕即時呈現全班答對率並進行跨組討論"], "callout": "🎮 切換「🧠 科學路徑排序遊戲」，挑戰 4 關滿分！"}, {"title": "組間互學二：8 格光學光路填圖錯題診斷", "subtitle": "即時統計全班各題錯題人數，攻克光學易混淆觀念！", "bullets": ["對照反射／折射／凸凹透鏡／視力矯正／三稜鏡色散向量圖完成 ①～⑧ 填圖", "看板立即依「錯題人數高→低」亮出紅字警報與名單", "由答對同學上台示範畫出三條特殊光線（過光心不偏折、平行過焦點）"], "callout": "🩻 切換「🩻 8 格圖解填圖測驗」，挑戰全班零錯題！"}, {"title": "三稜鏡色散・光三原色與物體顏色", "subtitle": "牛頓發現白光是七色光混合而成！", "bullets": ["白光通過三稜鏡發生兩次折射色散：紅光偏折最小（上方），【紫光偏折最大】（下方）", "光的三原色：紅（R）、綠（G）、藍（B），等量混合呈【白光】（手機電視螢幕原理）", "不透明物體呈現【反射】出來的色光：紅蘋果在紅光或白光下呈紅色，在純綠光下全吸收呈【黑色】！"], "callout": "🌈 提示：紅光＋綠光＝黃光；紅光＋藍光＝洋紅；綠光＋藍光＝青光！"}, {"title": "課堂總結與課後線上議課", "subtitle": "自主學習四學檢核與護眼反思", "bullets": ["今日完成：凸透鏡五點物距實測、4 關光路排序、8 格光學填圖", "請完成《光影神射手》學習單 MISSION 04 自評與護眼宣言", "感謝觀課師長指導，敬請掃碼填寫線上議課建議表！"], "callout": "🌟 光影神射手任務圓滿達陣！"}]};
+    const STORAGE_API = 'srl_gas_api_url_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_EXP = 'srl_loc_exp_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_ORD = 'srl_loc_ord_' + (UNIT_CONFIG.unit_id || 'default');
+    const LKEY_LBL = 'srl_loc_lbl_' + (UNIT_CONFIG.unit_id || 'default');
+
+    let gasApiUrl = '';
+    let cloudData = { experiment:{records:[]}, pathway:{records:[]}, labeling:{records:[]} };
+    let dashTab = 'label';
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const shuffle = a => { const x = a.slice(); for (let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+    const getLoc = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(_) { return []; } };
+    const saveLoc = (k, rec) => { const l = getLoc(k); l.unshift(rec); localStorage.setItem(k, JSON.stringify(l.slice(0, 100))); };
+
+    // Init Header & Mode Switch
+    document.getElementById('labTitle').textContent = `⚡ ${UNIT_CONFIG.title}｜互動實驗室`;
+    document.getElementById('labSub').textContent = `${UNIT_CONFIG.grade} • ${UNIT_CONFIG.chapter}`;
+    function setMode(m) {
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.className = 'mode-btn' + (b.dataset.mode === m ? (m==='exp'?' act-exp':(m==='order'?' act-ord':' act-lbl')) : '');
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${m}`));
+    }
+    document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+    // --- MODE 1: Experiment ---
+    const expCfg = UNIT_CONFIG.experiment || { name:'實驗登錄', unit_label:'', instruction:'', sample_values:[10,9,8,7,6], trend_hint:'' };
+    document.getElementById('expTitle').textContent = `📏 ${expCfg.name}`;
+    document.getElementById('expDesc').textContent = expCfg.instruction;
+    document.getElementById('expInputs').innerHTML = [0,1,2,3,4].map(i => `<div class="trial-box"><label style="font-size:0.8rem;color:#bbf7d0;">第 ${i+1} 次 (${esc(expCfg.unit_label)})</label><input type="number" step="any" id="ev-${i}" placeholder="數值" /></div>`).join('');
+    const evInputs = [0,1,2,3,4].map(i => document.getElementById(`ev-${i}`));
+    function recalcExp() {
+      const vs = evInputs.map(el => parseFloat(el.value));
+      if (vs.every(v => !isNaN(v))) {
+        const avg = vs.reduce((a,b)=>a+b,0)/5;
+        const sd = Math.sqrt(vs.reduce((a,v)=>a+Math.pow(v-avg,2),0)/5);
+        const diff = vs[4] - vs[0];
+        document.getElementById('expAvg').textContent = `${avg.toFixed(1)} ${expCfg.unit_label}`;
+        document.getElementById('expSd').textContent = `±${sd.toFixed(1)}`;
+        document.getElementById('expDiff').textContent = `${diff>0?'+':''}${diff.toFixed(1)}`;
+        document.getElementById('expHint').textContent = expCfg.trend_hint || '已計算完成';
+      }
+    }
+    evInputs.forEach(el => el.addEventListener('input', recalcExp));
+    document.getElementById('fillSampleBtn').addEventListener('click', () => { (expCfg.sample_values||[240,225,212,200,190]).forEach((v,i)=>{ evInputs[i].value = v; }); recalcExp(); });
+    document.getElementById('clearExpBtn').addEventListener('click', () => { evInputs.forEach(e=>e.value=''); document.getElementById('expAvg').textContent='--'; });
+    document.getElementById('uploadExpBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const times = evInputs.map(el => parseFloat(el.value));
+      const msg = document.getElementById('expMsg');
+      if (!name || times.some(isNaN)) { msg.className='feedback err show'; msg.textContent='⚠️ 請填妥姓名與全部 5 次數值！'; return; }
+      const avg = Number((times.reduce((a,b)=>a+b,0)/5).toFixed(1)), diff51 = Number((times[4]-times[0]).toFixed(1));
+      const rec = { seat, name, modeLabel: expCfg.name, times, avg, diff51 };
+      saveLoc(LKEY_EXP, rec);
+      if (gasApiUrl) {
+        try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ ...rec, mode:'experiment' }) }); } catch(_) {}
+      }
+      msg.className='feedback ok show'; msg.textContent=`✅ ${name} 的五次實驗數據（平均 ${avg} ${expCfg.unit_label}）已送出！`;
+    });
+
+    // --- MODE 2: Ordering Game (4 Stages) ---
+    const STAGES = UNIT_CONFIG.ordering_stages || [];
+    let ordIdx = 0, ordBanks = STAGES.map(s => shuffle(s.cards)), ordPlaced = STAGES.map(s => new Array(s.answer.length).fill(null));
+    let ordChecked = STAGES.map(() => false), ordFirst = STAGES.map(() => null), ordStart = Date.now();
+    function renderOrder() {
+      const st = STAGES[ordIdx]; if (!st) return;
+      const cmap = Object.fromEntries(st.cards.map(c => [c.id, c]));
+      document.getElementById('ordTabs').innerHTML = STAGES.map((s,i) => {
+        const icon = ordFirst[i]===true?'✅':(ordFirst[i]===false?'❌':(i===ordIdx?'🔵':'⚪'));
+        return `<button class="btn ${i===ordIdx?'pink':'outline'}" data-os="${i}" type="button" style="justify-content:space-between;"><span>${esc(s.shortName)}</span><span>${icon}</span></button>`;
+      }).join('');
+      document.querySelectorAll('[data-os]').forEach(b => b.addEventListener('click', () => { ordIdx = Number(b.dataset.os); renderOrder(); }));
+      document.getElementById('ordTitle').textContent = st.title;
+      document.getElementById('ordDesc').textContent = st.desc;
+      document.getElementById('ordTrap').textContent = st.trapNote || '';
+      const pl = ordPlaced[ordIdx], chk = ordChecked[ordIdx];
+      document.getElementById('ordSlots').innerHTML = pl.map((cid, i) => {
+        const c = cid ? cmap[cid] : null;
+        const cls = 'slot' + (c?' filled':'') + (chk?(cid===st.answer[i]?' ok':' err'):'');
+        return `${i>0?'<span style="color:var(--pink);font-weight:900;">➔</span>':''}<div class="${cls}" data-rm="${i}"><div style="font-size:0.7rem;color:var(--muted);">步驟 ${i+1}</div><div style="font-weight:800;font-size:0.84rem;">${c?esc(c.label):'點下方卡片'}</div></div>`;
+      }).join('');
+      document.querySelectorAll('[data-rm]').forEach(el => el.addEventListener('click', () => { pl[Number(el.dataset.rm)] = null; ordChecked[ordIdx] = false; renderOrder(); }));
+      const used = new Set(pl.filter(Boolean));
+      document.getElementById('ordBank').innerHTML = ordBanks[ordIdx].filter(c => !used.has(c.id)).map(c =>
+        `<button class="chip" data-add="${c.id}" type="button">${esc(c.label)}<div style="font-size:0.7rem;color:var(--muted);">${esc(c.sub||'')}</div></button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">卡片已全部填入空格！</span>';
+      document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
+        const ei = pl.indexOf(null); if (ei >= 0) { pl[ei] = b.dataset.add; ordChecked[ordIdx] = false; renderOrder(); }
+      }));
+      const fb = document.getElementById('ordFb');
+      if (chk) {
+        const ok = pl.every((id, i) => id === st.answer[i]);
+        fb.className = 'feedback show ' + (ok ? 'ok' : 'err');
+        fb.innerHTML = (ok ? '<strong>🎉 本關排序完全正確！</strong> ' : '<strong>❌ 部分順序有誤！</strong> ') + `<br/>💡 解析：${esc(st.explain)}`;
+      } else fb.className = 'feedback';
+      document.getElementById('ordNextBtn').style.display = (chk && ordIdx < STAGES.length - 1) ? 'inline-flex' : 'none';
+      document.getElementById('ordUploadBtn').style.display = ordFirst.every(v => v !== null) ? 'inline-flex' : 'none';
+    }
+    document.getElementById('ordCheckBtn').addEventListener('click', () => {
+      const st = STAGES[ordIdx], pl = ordPlaced[ordIdx];
+      if (pl.some(v => v === null)) { const fb=document.getElementById('ordFb'); fb.className='feedback show err'; fb.textContent='⚠️ 請將全部空格排滿再送出檢查！'; return; }
+      const ok = pl.every((id, i) => id === st.answer[i]);
+      ordChecked[ordIdx] = true;
+      if (ordFirst[ordIdx] === null) ordFirst[ordIdx] = ok;
+      renderOrder();
+    });
+    document.getElementById('ordClearBtn').addEventListener('click', () => { ordPlaced[ordIdx] = new Array(STAGES[ordIdx].answer.length).fill(null); ordChecked[ordIdx] = false; renderOrder(); });
+    document.getElementById('ordNextBtn').addEventListener('click', () => { if (ordIdx < STAGES.length - 1) { ordIdx++; renderOrder(); } });
+    document.getElementById('ordUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('ordFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = ordFirst.map(Boolean), cc = results.filter(Boolean).length, acc = Math.round((cc / STAGES.length) * 100);
+      const mis = STAGES.filter((_,i)=>!results[i]).map(s=>s.shortName).join('、') || '✨ 全對';
+      const rec = { seat, name, results, correctCount: cc, accuracy: acc, durationSec: Math.floor((Date.now()-ordStart)/1000), misconception: mis };
+      saveLoc(LKEY_ORD, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'pathway', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的排序測驗（${cc}/${STAGES.length} 題正確，${acc}%）已送出至全班看板！`;
+    });
+
+    // --- MODE 3: 8-Blank Labeling Quiz (With Wrong-Count Analytics) ---
+    const LCFG = UNIT_CONFIG.labeling_quiz || { title:'8 格填圖測驗', items:[] };
+    const LITEMS = LCFG.items || [];
+    const LMAP = Object.fromEntries(LITEMS.map(it => [it.id, it]));
+    let lblBank = shuffle(LITEMS), lblPlaced = new Array(LITEMS.length).fill(null), lblSel = 0, lblChecked = false, lblFirst = null, lblStart = Date.now();
+    document.getElementById('lblMainTitle').textContent = `🩻 ${LCFG.title}`;
+    document.getElementById('lblLeftTitle').textContent = LCFG.left_panel_title || '區塊一（①～③ ＋ ⑦）';
+    document.getElementById('lblRightTitle').textContent = LCFG.right_panel_title || '區塊二（④～⑥ ＋ ⑧）';
+
+    function renderLabelQuiz() {
+      const makeSlotHtml = idx => {
+        const it = LITEMS[idx]; if (!it) return '';
+        const pid = lblPlaced[idx], pObj = pid ? LMAP[pid] : null;
+        const ok = lblChecked && pid === it.id, err = lblChecked && pid !== it.id;
+        const cls = 'lbl-slot' + (pObj?' filled':'') + (idx===lblSel&&!lblChecked?' sel':'') + (ok?' ok':'') + (err?' err':'');
+        return `<div class="${cls}" data-ls="${idx}"><div><strong style="color:#5eead4;">${esc(it.num)}</strong> <span style="font-size:0.76rem;color:var(--muted);">(${esc(it.hint)})</span></div><div style="text-align:right;"><strong style="color:#fff;">${pObj?esc(pObj.label):'點擊填入'}</strong>${err?`<div style="font-size:0.7rem;color:#fde047;">正解：${esc(it.label)}</div>`:''}</div></div>`;
+      };
+      document.getElementById('lblLeftSlots').innerHTML = [0,1,2,6].map(makeSlotHtml).join('');
+      document.getElementById('lblRightSlots').innerHTML = [3,4,5,7].map(makeSlotHtml).join('');
+      document.querySelectorAll('[data-ls]').forEach(el => el.addEventListener('click', () => {
+        const i = Number(el.dataset.ls);
+        if (lblPlaced[i]) { lblPlaced[i] = null; lblSel = i; lblChecked = false; } else { lblSel = i; }
+        renderLabelQuiz();
+      }));
+      const used = new Set(lblPlaced.filter(Boolean));
+      document.getElementById('lblBank').innerHTML = lblBank.filter(it => !used.has(it.id)).map(it =>
+        `<button class="chip" data-lc="${it.id}" type="button">${esc(it.label)}</button>`
+      ).join('') || '<span style="color:var(--muted);font-size:0.82rem;">全部 8 張標籤已填入，請點「✅ 送出 8 格填圖批改」！</span>';
+      document.querySelectorAll('[data-lc]').forEach(b => b.addEventListener('click', () => {
+        const target = (lblSel >= 0 && !lblPlaced[lblSel]) ? lblSel : lblPlaced.indexOf(null);
+        if (target >= 0) { lblPlaced[target] = b.dataset.lc; lblChecked = false; const nx = lblPlaced.indexOf(null); lblSel = nx >= 0 ? nx : -1; renderLabelQuiz(); }
+      }));
+    }
+    document.getElementById('lblCheckBtn').addEventListener('click', () => {
+      const fb = document.getElementById('lblFb');
+      if (lblPlaced.some(v => v === null)) { fb.className='feedback show err'; fb.textContent='⚠️ 請將全部 8 格填完再批改！'; return; }
+      lblChecked = true;
+      const res = LITEMS.map((it, i) => lblPlaced[i] === it.id);
+      if (!lblFirst) lblFirst = res;
+      const cc = res.filter(Boolean).length, wc = res.length - cc;
+      const missed = LITEMS.filter((_,i)=>!res[i]).map(it=>it.short).join('、');
+      fb.className = 'feedback show ' + (wc === 0 ? 'ok' : 'err');
+      fb.innerHTML = wc === 0 ? '<strong>🎉 全部 8 格完全正確（100 分）！</strong> 請點擊送出匯入全班看板！' : `<strong>📋 批改完成：答對 ${cc}/8 格，錯 ${wc} 題（${esc(missed)}）</strong>，紅框處已顯示正確答案！`;
+      document.getElementById('lblUploadBtn').style.display = 'inline-flex';
+      renderLabelQuiz();
+    });
+    document.getElementById('lblClearBtn').addEventListener('click', () => { lblPlaced.fill(null); lblSel=0; lblChecked=false; lblFirst=null; document.getElementById('lblFb').className='feedback'; document.getElementById('lblUploadBtn').style.display='none'; renderLabelQuiz(); });
+    document.getElementById('lblUploadBtn').addEventListener('click', async () => {
+      const name = document.getElementById('nameInput').value.trim(), seat = document.getElementById('seatInput').value.trim();
+      const fb = document.getElementById('lblFb');
+      if (!name) { fb.className='feedback show err'; fb.textContent='⚠️ 請先於上方輸入姓名！'; return; }
+      const results = lblFirst.slice(0, 8), cc = results.filter(Boolean).length, wc = 8 - cc, score = Number(((cc/8)*100).toFixed(1));
+      const wrongSummary = wc ? '錯：' + LITEMS.filter((_,i)=>!results[i]).map(it=>it.short).join('、') : '✨ 8格全對';
+      const rec = { seat, name, results, correctCount: cc, wrongCount: wc, score, durationSec: Math.floor((Date.now()-lblStart)/1000), wrongSummary };
+      saveLoc(LKEY_LBL, rec);
+      if (gasApiUrl) { try { await fetch(gasApiUrl, { method:'POST', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ type:'labeling', ...rec }) }); } catch(_) {} }
+      fb.className='feedback show ok'; fb.textContent=`🎉 ${name} 的填圖成績（答對 ${cc}/8、錯 ${wc} 題）已計入全班錯題人數統計！`;
+    });
+
+    // --- Unified Class Dashboard Modal ---
+    async function syncCloud() {
+      if (!gasApiUrl) { renderDash(); return; }
+      try {
+        const sep = gasApiUrl.includes('?') ? '&' : '?';
+        const d = await (await fetch(`${gasApiUrl}${sep}type=admin_summary&_t=${Date.now()}`, { redirect:'follow' })).json();
+        if (d.ok) cloudData = d;
+      } catch(_) {}
+      renderDash();
+    }
+    const getList = (key, locKey) => (cloudData[key] && cloudData[key].records && cloudData[key].records.length) ? cloudData[key].records : getLoc(locKey);
+    function renderDash() {
+      document.querySelectorAll('#dashTabs button').forEach(b => b.className = 'btn ' + (b.dataset.dt===dashTab?'primary':'outline'));
+      const box = document.getElementById('dashContent');
+      if (dashTab === 'label') {
+        const list = getList('labeling', LKEY_LBL), n = list.length;
+        const wc = [0,0,0,0,0,0,0,0], wNames = [[],[],[],[],[],[],[],[]];
+        list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok){ wc[i]++; wNames[i].push(r.name); } }));
+        const ranked = LITEMS.map((it,i)=>({ it, w:wc[i], pct:n?Math.round((wc[i]/n)*100):0, names:wNames[i] })).sort((a,b)=>b.w-a.w);
+        box.innerHTML = `<div class="grid-4"><div class="kpi"><div>作答人數</div><div class="k-v" style="color:var(--teal);">${n} 人</div></div><div class="kpi"><div>平均得分</div><div class="k-v" style="color:var(--green);">${n?(list.reduce((a,r)=>a+Number(r.score||0),0)/n).toFixed(1):'--'} 分</div></div><div class="kpi"><div>🚨 錯題最多</div><div class="k-v" style="color:#ff7b93;font-size:1rem;">${ranked[0]&&ranked[0].w>0?`${ranked[0].it.short}(錯${ranked[0].w}人)`:'無錯題'}</div></div><div class="kpi"><div>8 格全對</div><div class="k-v">${list.filter(r=>r.wrongCount===0).length} 人</div></div></div>` +
+          `<div class="grid-2">${ranked.map(x=>`<div style="background:rgba(30,41,59,0.85);border-left:4px solid ${x.pct>=30?'#ff3b5c':(x.pct>=15?'#facc15':'#4ade80')};border-radius:9px;padding:8px 10px;font-size:0.82rem;"><div style="display:flex;justify-content:space-between;"><strong>${esc(x.it.short)}</strong><strong>錯 ${x.w} 人 (${x.pct}%)</strong></div><div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">答錯名單：${x.names.length?esc(x.names.join('、')):'全員答對！'}</div></div>`).join('')}</div>` +
+          (n ? `<table><thead><tr><th>座號</th><th>姓名</th>${LITEMS.map(it=>`<th>${it.num}</th>`).join('')}<th>錯題數</th><th>得分</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).slice(0,8).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:#ff7b93;font-weight:800;">錯${r.wrongCount}題</td><td>${r.score}</td></tr>`).join('')}</tbody></table>` : '');
+      } else if (dashTab === 'order') {
+        const list = getList('pathway', LKEY_ORD), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th>${STAGES.map(s=>`<th>${esc(s.shortName)}</th>`).join('')}<th>正確率</th><th>診斷</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.results||[]).map(ok=>`<td>${ok?'✅':'❌'}</td>`).join('')}<td style="color:var(--pink);font-weight:800;">${r.accuracy}%</td><td>${esc(r.misconception)}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無排序測驗紀錄，可點上方「🧪 預覽 20 人示範數據」。</p>';
+      } else {
+        const list = getList('experiment', LKEY_EXP), n = list.length;
+        box.innerHTML = n ? `<table><thead><tr><th>座號</th><th>姓名</th><th>第1次</th><th>第2次</th><th>第3次</th><th>第4次</th><th>第5次</th><th>平均</th><th>第5-第1</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.seat)}</td><td>${esc(r.name)}</td>${(r.times||[]).map(t=>`<td>${t}</td>`).join('')}<td style="color:var(--green);font-weight:800;">${r.avg}</td><td>${r.diff51}</td></tr>`).join('')}</tbody></table>` : '<p style="text-align:center;color:var(--muted);padding:20px;">尚無實驗數據。</p>';
+      }
+    }
+
+    function openDash(t) { dashTab = t || dashTab; document.getElementById('dashModal').classList.add('open'); syncCloud(); }
+    document.getElementById('openDashBtn').addEventListener('click', () => openDash());
+    document.getElementById('ordOpenDashBtn').addEventListener('click', () => openDash('order'));
+    document.getElementById('lblOpenDashBtn').addEventListener('click', () => openDash('label'));
+    document.getElementById('closeDashBtn').addEventListener('click', () => document.getElementById('dashModal').classList.remove('open'));
+    document.querySelectorAll('#dashTabs button').forEach(b => b.addEventListener('click', () => { dashTab = b.dataset.dt; renderDash(); }));
+    document.getElementById('dashRefreshBtn').addEventListener('click', syncCloud);
+    document.getElementById('dashDemoBtn').addEventListener('click', () => {
+      const names = ['陳品睿','林宥廷','黃語彤','張子軒','李品妍','王冠宇','吳思妤','劉承翰','蔡宜臻','楊柏翰','許芷晴','鄭宇辰','謝心語','郭秉宸','曾詠晴','洪楷翔','邱沛珊','周彥廷','徐子晴','孫浩宇'];
+      cloudData.labeling.records = names.map((nm,i)=>{ const r=[i%10!==0,i%7!==1,i%5!==2,i%4!==0,i%3!==1,i%3!==2,i%4!==1,i%4!==1]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, wrongCount:8-cc, score:Number(((cc/8)*100).toFixed(1)) }; });
+      cloudData.pathway.records = names.map((nm,i)=>{ const r=[i%6!==0,i%8!==1,i%4!==2,i%3!==0]; const cc=r.filter(Boolean).length; return { seat:`${i+1}號`, name:nm, results:r, correctCount:cc, accuracy:Math.round((cc/4)*100), misconception:cc===4?'✨全對':'部分順序有誤' }; });
+      cloudData.experiment.records = names.map((nm,i)=>{ const sv=expCfg.sample_values||[240,225,212,200,190]; const ts=sv.map(v=>Math.round(v+(i%5)*6)); const avg=Number((ts.reduce((a,b)=>a+b,0)/5).toFixed(1)); return { seat:`${i+1}號`, name:nm, times:ts, avg, diff51:ts[4]-ts[0] }; });
+      renderDash();
+    });
+    document.getElementById('dashCsvBtn').addEventListener('click', () => {
+      const list = getList('labeling', LKEY_LBL); if (!list.length) return;
+      const wc = [0,0,0,0,0,0,0,0]; list.forEach(r => (r.results||[]).slice(0,8).forEach((ok,i)=>{ if(!ok) wc[i]++; }));
+      const rows = ['題號部位,錯題人數,錯誤率(%)', ...LITEMS.map((it,i)=>`${it.short},${wc[i]},${((wc[i]/list.length)*100).toFixed(1)}%`), '', '座號,姓名,錯題數,得分', ...list.map(r=>`${r.seat},${r.name},${r.wrongCount},${r.score}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'})); a.download = `${UNIT_CONFIG.title}_錯題人數統計.csv`; a.click();
+    });
+
+    // Boot
+    const ps = new URLSearchParams(window.location.search);
+    if (ps.get('api') && ps.get('api').startsWith('https://script.google.com/')) { gasApiUrl = ps.get('api').trim(); localStorage.setItem(STORAGE_API, gasApiUrl); }
+    else gasApiUrl = (localStorage.getItem(STORAGE_API) || '').trim();
+    renderOrder(); renderLabelQuiz();
+    if (['exp','order','label'].includes(ps.get('mode'))) setMode(ps.get('mode'));
+  </script>
+</body>
+</html>
